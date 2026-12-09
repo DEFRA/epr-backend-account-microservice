@@ -13,6 +13,9 @@ namespace BackendAccountService.Api.Controllers;
 [Route("api/accounts-management")]
 public class AccountsManagementController : ApiControllerBase
 {
+    public const string UserAlreadyEnrolledProblemType = "invite-user/user-already-enrolled";
+    public const string UserNotInSameOrganisationProblemType = "invite-user/user-not-in-same-organisation";
+
     private readonly ILogger<AccountsManagementController> _logger;
     private readonly IAccountManagementService _accountManagementService;
     private readonly IValidationService _validateDataService;
@@ -46,17 +49,20 @@ public class AccountsManagementController : ApiControllerBase
             request.InvitedUser.ServiceRoleId, async () =>
             {
                 var canReInviteUser = false;
-                
+                string? reInviteProblemType = null;
+
                 var isUserPreviouslyInvited = await _validateDataService.IsUserInvitedAsync(request.InvitedUser.Email);
-                
+
                 if (isUserPreviouslyInvited)
                 {
-                    canReInviteUser = await CanReInviteUser(request);
+                    (canReInviteUser, reInviteProblemType) = await CanReInviteUser(request);
                 }
 
                 if (!ModelState.IsValid)
                 {
-                    return ValidationProblem();
+                    return TypedValidationProblem(
+                        statusCode: StatusCodes.Status400BadRequest,
+                        type: reInviteProblemType);
                 }
 
                 var inviteToken = isUserPreviouslyInvited && canReInviteUser
@@ -74,7 +80,7 @@ public class AccountsManagementController : ApiControllerBase
             });
     }
 
-    private async Task<bool> CanReInviteUser(AddInviteUserRequest request)
+    private async Task<(bool CanReInvite, string? ProblemType)> CanReInviteUser(AddInviteUserRequest request)
     {
         var isInvitedUserEnrolled = await _enrolmentsService.IsUserEnrolledAsync(request.InvitedUser.Email,
             request.InvitedUser.OrganisationId);
@@ -88,19 +94,17 @@ public class AccountsManagementController : ApiControllerBase
             if (invitingUserOrganisations.Value.User.Organisations.Select(x => x.Id)
                 .Contains(invitedUserOrganisation))
             {
-                return true;
+                return (true, null);
             }
 
             ModelState.AddModelError(nameof(request.InvitedUser.Email),
                 $"Invited user id '{UserIdentifier.FromInvitedUser(request.InvitedUser)}' doesn't belong to the same organisation.");
-        }
-        else
-        {
-            ModelState.AddModelError(nameof(request.InvitedUser.Email),
-                $"Invited user id '{UserIdentifier.FromInvitedUser(request.InvitedUser)}' is enrolled already.");
+            return (false, UserNotInSameOrganisationProblemType);
         }
 
-        return false;
+        ModelState.AddModelError(nameof(request.InvitedUser.Email),
+            $"Invited user id '{UserIdentifier.FromInvitedUser(request.InvitedUser)}' is enrolled already.");
+        return (false, UserAlreadyEnrolledProblemType);
     }
 
     [HttpPost]
