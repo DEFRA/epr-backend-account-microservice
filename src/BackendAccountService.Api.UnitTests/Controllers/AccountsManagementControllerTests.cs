@@ -161,6 +161,8 @@ public class AccountsManagementControllerTests
         validationProblemDetails.Errors.FirstOrDefault().Key.Should().Be("Email");
         validationProblemDetails.Errors.FirstOrDefault().Value.First().Should()
             .Be("Invited user id '11111111-1111-1111-1111-111111111111' is enrolled already.");
+        validationProblemDetails.Type.Should().Be("invite-user/user-already-enrolled");
+        validationProblemDetails.Status.Should().Be(StatusCodes.Status400BadRequest);
     }
 
     [TestMethod]
@@ -196,6 +198,8 @@ public class AccountsManagementControllerTests
         validationProblemDetails.Errors.FirstOrDefault().Key.Should().Be("Email");
         validationProblemDetails.Errors.FirstOrDefault().Value.First().Should()
             .Be("Invited user id '11111111-1111-1111-1111-111111111111' doesn't belong to the same organisation.");
+        validationProblemDetails.Type.Should().Be("invite-user/user-not-in-same-organisation");
+        validationProblemDetails.Status.Should().Be(StatusCodes.Status400BadRequest);
     }
 
     [TestMethod]
