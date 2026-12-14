@@ -16,7 +16,7 @@
         </PackageReference>
         <PackageReference Include="AwesomeAssertions" Version="9.4.0" />
         <PackageReference Include="ILogger.Moq" Version="2.0.0" />
-        <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.11" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Core" Version="2.3.15" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.9" />
         <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.9" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
